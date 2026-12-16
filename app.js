@@ -460,29 +460,42 @@ function setLoc(loc) {
 
 /* GPS bertahap: cepat dulu (jaringan/Wi-Fi, boleh cache 10 menit), baru akurasi tinggi bila gagal. Ditolak = berhenti. */
 const getPos = (opts) => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, opts));
-async function locate() {
+async function locate(stillWanted) {
   try {
     return await getPos({ enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60 * 1000 });
   } catch (e) {
-    if (e.code === 1) throw e;
+    if (e.code === 1 || !stillWanted()) throw e; // ditolak, atau pengguna sudah memilih lokasi lain
     return await getPos({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 }
 
-let revCtl = null, geoCtl = null;
+let revCtl = null, geoCtl = null, gpsSeq = 0;
+
+/* Pengguna memilih lokasi lain (kota cepat / hasil pencarian) selagi GPS masih mencari:
+ * hentikan progress "Pakai lokasiku" dan abaikan hasil GPS yang datang belakangan. */
+function cancelGps() {
+  gpsSeq++;
+  revCtl?.abort();
+  state.gps = "idle";
+  state.gpsMsg = "";
+}
 
 async function useGps() {
   if (!navigator.geolocation) { state.gps = "error"; state.gpsMsg = t("loc.gps.unsupported"); render(); return; }
+  const seq = ++gpsSeq;
+  const current = () => seq === gpsSeq;
   state.gps = "loading"; render();
   let pos;
   try {
-    pos = await locate();
+    pos = await locate(current);
   } catch (err) {
+    if (!current()) return; // dibatalkan: jangan timpa tampilan lokasi yang sudah dipilih
     state.gps = "error";
     state.gpsMsg = err.code === 1 ? t("loc.gps.denied") : err.code === 3 ? t("loc.gps.timeout") : t("loc.gps.fail");
     render();
     return;
   }
+  if (!current()) return;
   const { latitude: lat, longitude: lon } = pos.coords;
   state.gps = "idle";
   setLoc({ lat, lon, name: t("loc.me") });
@@ -492,13 +505,13 @@ async function useGps() {
   revCtl = new AbortController();
   try {
     const rg = await reverseGeocode(lat, lon, lang, { ...nomOpts(), signal: revCtl.signal });
-    if (state.loc && state.loc.lat === lat) {
+    if (current() && state.loc && state.loc.lat === lat) {
       state.loc = { ...state.loc, name: rg.name || t("loc.me"), detail: rg.detail, cc: rg.cc };
       renderBuilder();
     }
   } catch (e) {
     const kind = describeError(e);
-    if (kind === "aborted") return;
+    if (kind === "aborted" || !current()) return;
     state.revMsg = t(kind === "rate-limit" ? "loc.rev.rate" : kind === "network" ? "loc.rev.network" : kind === "not-found" ? "loc.rev.notfound" : "loc.rev.fail");
     renderBuilder();
   }
@@ -660,8 +673,8 @@ document.addEventListener("click", (ev) => {
   if (d.radius) { state.radiusId = d.radius; return renderBuilder(); }
   if (d.budget) { state.budget = d.budget; return renderBuilder(); }
   if (d.pref) { state.prefs = state.prefs.includes(d.pref) ? state.prefs.filter((p) => p !== d.pref) : [...state.prefs, d.pref]; return renderBuilder(); }
-  if (d.city !== undefined) return setLoc({ ...E.PRESET_CITIES[+d.city] });
-  if (d.geo !== undefined) { const g = state.geoResults[+d.geo]; return setLoc({ lat: g.lat, lon: g.lon, name: g.name, cc: g.cc, detail: g.label }); }
+  if (d.city !== undefined) { cancelGps(); return setLoc({ ...E.PRESET_CITIES[+d.city] }); }
+  if (d.geo !== undefined) { const g = state.geoResults[+d.geo]; cancelGps(); return setLoc({ lat: g.lat, lon: g.lon, name: g.name, cc: g.cc, detail: g.label }); }
   if (d.pin) {
     state.pinned.has(d.pin) ? state.pinned.delete(d.pin) : state.pinned.add(d.pin);
     const card = btn.closest(".card");
