@@ -8,6 +8,6 @@
   "scripts": {
     "start": "npx serve .",
     "test": "node test.mjs",
-    "build": "node test.mjs"
+    "build": "node test.mjs && node build.mjs"
   }
 }

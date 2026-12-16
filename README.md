@@ -7,7 +7,7 @@ Tempat nongkrong dari **Wikivoyage + Wikidata** (cara yang sama dengan proyek me
 Cukup file statis, tanpa build. Harus lewat server (bukan klik dua kali pada `index.html`):
 
 ```bash
-npx serve .
+npx serve .                  # dev lokal (atau: npm start)
 node test.mjs          # 67 uji offline
 node test.mjs --live   # + satu panggilan nyata ke API Wikimedia (Bandung)
 ```
@@ -39,6 +39,10 @@ Modul: `nominatim.js` (klien), `locationParts.js` (fungsi murni), `net.js` (fetc
 - **Kepatuhan**: antrean maks 1 req/detik untuk semua panggilan Nominatim; cache per koordinat dibulatkan 4 desimal (memori + `sessionStorage`; koordinat yang dikirim juga dibulatkan); retry eksponensial maks 3× hanya untuk 429/5xx/jaringan dengan `Retry-After` dihormati; 4xx lain (mis. 403) langsung gagal; atribusi © OpenStreetMap di footer. `config.email` (opsional, kosong bawaan) ditambahkan sebagai `email=` bila diisi.
 - **Galat dibedakan** lewat `describeError`: `network`, `rate-limit`, `unavailable`, `not-found`. Kegagalan reverse tidak menghentikan pencarian: koordinat tetap dipakai, hanya label areanya yang generik.
 - Respons yang sama memuat `country_code`, jadi edisi Wikivoyage ditentukan tanpa panggilan tambahan.
+
+## Deploy
+
+Netlify membangun dengan `npm run build` (uji offline lalu `build.mjs` menyalin berkas ke `dist/`) dan menyajikan `dist/`. Tidak ada dependensi dan tidak ada fungsi server. Versi React + Gemini sebelumnya ada di branch `legacy-react-gemini`.
 
 ## Kartu bagikan (gambar)
 
