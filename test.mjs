@@ -508,20 +508,13 @@ await t("layoutRows: 6 baris muat di area daftar, sedikit baris dibatasi tinggi 
   assert.equal(S.layoutRows(2).h, 150);
   assert.equal(S.layoutRows(0).ys.length, 0);
 });
-await t("shareText dan nama file", () => {
-  const T = (k, v) => ({ "share.text": "Temuan {n} tempat di {loc}:", "share.textLink": "Lihat: {url}" }[k].replace(/\{(\w+)\}/g, (_, x) => v[x]));
-  const txt = S.shareText({ t: T, locName: "Dago", url: "https://x.test/#a", picked: [{ name: "Kopi A", dist: 120 }, { name: "Taman B", dist: 1500 }] });
-  assert.equal(txt, "Temuan 2 tempat di Dago:\n1. Kopi A (120 m)\n2. Taman B (1.5 km)\n\nLihat: https://x.test/#a");
+await t("nama file kartu", () => {
   assert.equal(S.shareFileName("Pasar Baru & Sekitar", 1234), "kongkow-pasar-baru-sekitar-1234.png");
   assert.equal(S.shareFileName("京都", 1), "kongkow-lokasi-1.png");
 });
-await t("shareUrl: domain situs tetap, bukan origin halaman", () => {
+await t("QR hanya ke situs (tanpa parameter) agar pemindai mencoba kocokan sendiri", () => {
   assert.equal(S.SITE_URL, "https://kongkow.netlify.app/");
-  assert.equal(S.shareUrl("#lat=1&lon=2&m=ngopi,alam&s=7"), "https://kongkow.netlify.app/#lat=1&lon=2&m=ngopi,alam&s=7");
-  assert.equal(S.shareUrl("lat=1"), "https://kongkow.netlify.app/#lat=1");
-  assert.equal(S.shareUrl(""), "https://kongkow.netlify.app/");
-  const d = S.displayUrl(S.shareUrl("#a=1"));
-  assert.deepEqual(d, { bare: "kongkow.netlify.app/#a=1", host: "kongkow.netlify.app" });
+  assert.ok(!/[?#]/.test(S.SITE_URL));
 });
 await t("encodeState ringkas: nilai bawaan dibuang, tetap bisa dipulihkan", () => {
   const base = { lat: -6.1950049, lon: 106.8300049, name: "Menteng", moods: ["ngopi", "alam"], prefs: [], budget: "standar", radiusId: "near", openNow: false, seed: 4321 };

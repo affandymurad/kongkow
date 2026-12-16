@@ -383,6 +383,10 @@ body.modal-open { overflow: hidden; }
 }
 @media (max-width: 759px) { .modal-actions { grid-template-columns: 1fr 1fr; } }
 
-.qr-url { margin: 0; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
-.qr-url b { display: block; color: var(--ink); margin-bottom: 2px; }
-.qr-url a { color: var(--accent-dark); }
+
+/* ── Jarak bawah di mobile: ruang untuk tombol tetap hanya dibutuhkan di layar pilihan ── */
+@media (max-width: 1023px) {
+  .shell { padding-bottom: 20px; }
+  .foot { padding-top: 22px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+  body[data-phase="build"] .foot { padding-bottom: 130px; }
+}

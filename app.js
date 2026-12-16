@@ -1,7 +1,7 @@
 import * as E from "./engine.js";
 import { makeT, moodText, LANGS } from "./i18n.js";
 import { reverseGeocode, searchPlaces, describeError } from "./nominatim.js";
-import { renderShareCard, shareText, shareFileName, shareUrl } from "./share.js";
+import { renderShareCard, shareFileName } from "./share.js";
 
 /* Parameter URL untuk uji:
  *   ?demo=1            data contoh (bukan data nyata) — dipakai saat server peta publik sedang penuh
@@ -555,17 +555,15 @@ async function openShare() {
   state.share = { status: "busy" };
   renderModal();
   try {
-    const url = shareUrl(location.hash); // alamat situs asli + hash (lokasi, suasana, seed)
     const moods = E.MOODS.filter((m) => state.moods.includes(m.id)).map((m) => ({ emoji: m.emoji, label: moodText(m, lang).label }));
-    const { blob, hasQr } = await renderShareCard({ picked: state.picked, locName: state.loc.name, moods, t, seed: state.seed, url });
+    const { blob, hasQr } = await renderShareCard({ picked: state.picked, locName: state.loc.name, moods, t, seed: state.seed });
     if (seq !== shareSeq) return; // ditutup atau diganti selagi menggambar
     const name = shareFileName(state.loc.name, state.seed);
     const file = new File([blob], name, { type: "image/png" });
     if (state.share?.objectUrl) URL.revokeObjectURL(state.share.objectUrl);
     state.share = {
-      status: "ready", blob, file, name, hasQr, url, objectUrl: URL.createObjectURL(blob),
+      status: "ready", blob, file, name, hasQr, objectUrl: URL.createObjectURL(blob),
       canNative: !!(navigator.canShare && navigator.canShare({ files: [file] })),
-      text: shareText({ t, locName: state.loc.name, picked: state.picked, url }),
     };
   } catch (e) {
     console.error("[kongkow] share", e);
@@ -595,7 +593,6 @@ function renderModal() {
     : sh.status === "error"
       ? `<div class="preview busy" role="alert"><span style="font-size:3rem" aria-hidden="true">🫠</span><p>${esc(t("share.fail"))}</p><button class="btn small" type="button" data-act="share-retry">${esc(t("err.retry"))}</button></div>`
       : `<div class="preview"><img src="${esc(sh.objectUrl)}" alt="${esc(t("share.alt"))}" /></div>`;
-  const wa = ready && !sh.canNative ? `<a class="btn" href="https://wa.me/?text=${encodeURIComponent(sh.text)}" target="_blank" rel="noreferrer">${esc(t("share.wa"))}</a>` : "";
   root.innerHTML = `
     <div class="modal-backdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-h">
@@ -610,11 +607,8 @@ function renderModal() {
               <button class="btn dark" type="button" data-act="share-save" ${ready ? "" : "disabled"}>${esc(t("share.save"))}</button>
               <button class="btn" type="button" data-act="share-copy" ${ready ? "" : "disabled"}>${esc(t("share.copy"))}</button>
               ${ready && sh.canNative ? `<button class="btn accent" type="button" data-act="share-native">${esc(t("share.native"))}</button>` : ""}
-              ${wa}
-              <button class="btn" type="button" data-act="share-link" ${ready ? "" : "disabled"}>${esc(t("share.link"))}</button>
             </div>
             <p class="hint">${esc(ready && !sh.hasQr ? t("share.noqr") : t("share.hint"))}</p>
-            ${ready ? `<p class="qr-url"><b>${esc(t("share.url"))}</b><a href="${esc(sh.url)}" target="_blank" rel="noopener">${esc(sh.url)}</a></p>` : ""}
           </div>
         </div>
       </div>
@@ -638,10 +632,8 @@ async function shareAction(act) {
       toast(t("toast.imgcopied"));
     } catch { toast(t("toast.imgfail")); }
   } else if (act === "share-native") {
-    try { await navigator.share({ files: [sh.file], title: t("doc.title"), text: sh.text, url: sh.url }); }
+    try { await navigator.share({ files: [sh.file], title: t("doc.title") }); }
     catch (e) { if (e?.name !== "AbortError") toast(t("toast.imgfail")); }
-  } else if (act === "share-link") {
-    navigator.clipboard?.writeText(sh.url).then(() => toast(t("toast.copied")), () => toast(t("toast.copyfail")));
   }
 }
 
