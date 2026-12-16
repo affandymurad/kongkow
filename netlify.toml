@@ -1,3 +1,8 @@
-# Situs statis murni: tanpa langkah build dan tanpa fungsi server.
+# Situs statis murni: tanpa fungsi server dan tanpa dependensi.
+# "Build" hanya menjalankan uji offline; deploy gagal bila ada uji yang gagal.
 [build]
+  command = "npm test"
   publish = "."
+
+[build.environment]
+  NODE_VERSION = "20"
