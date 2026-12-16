@@ -1,37 +1,12 @@
 {
   "name": "kongkow",
+  "version": "2.0.0",
   "private": true,
-  "version": "1.0.0",
   "type": "module",
+  "description": "Cari tempat nongkrong tanpa AI: data Wikivoyage dan Wikidata, dipilih dengan skor dan undian berbobot.",
+  "author": "Affandy Murad (https://affandymurad.github.io/)",
   "scripts": {
-    "dev": "concurrently -n \"vite,express\" -c \"cyan,green\" \"vite\" \"cd backend && npm run dev\"",
-    "dev:netlify": "netlify dev",
-    "dev:frontend": "vite",
-    "dev:backend": "cd backend && npm run dev",
-    "build": "vite build",
-    "lint": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@google/genai": "^2.4.0",
-    "@netlify/functions": "^2.0.0",
-    "@tailwindcss/vite": "^4.1.14",
-    "@types/qrcode": "^1.5.6",
-    "@vitejs/plugin-react": "^5.0.4",
-    "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
-    "qrcode": "^1.5.4",
-    "react": "^19.0.1",
-    "react-dom": "^19.0.1",
-    "vite": "^6.2.3"
-  },
-  "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@types/react": "^19.2.15",
-    "@types/react-dom": "^19.2.3",
-    "autoprefixer": "^10.4.21",
-    "concurrently": "^9.0.0",
-    "tailwindcss": "^4.1.14",
-    "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "start": "npx serve .",
+    "test": "node test.mjs"
   }
 }

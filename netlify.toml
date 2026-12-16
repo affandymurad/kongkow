@@ -1,21 +1,3 @@
+# Situs statis murni: tanpa langkah build dan tanpa fungsi server.
 [build]
-  command = "npm run build"
-  publish = "dist"
-  functions = "netlify/functions"
-
-[build.environment]
-  NODE_VERSION = "20"
-
-[functions]
-  node_bundler = "esbuild"
-  external_node_modules = ["@google/genai"]
-
-[dev]
-  command = "vite"
-  targetPort = 5173
-  port = 8080
-
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
+  publish = "."

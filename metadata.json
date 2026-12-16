@@ -1,5 +1,0 @@
-{
-  "name": "Kongkow",
-  "description": "Jawab empat pertanyaan, dapat enam tempat nongkrong di sekitarmu.",
-  "requestFramePermissions": ["geolocation"]
-}
