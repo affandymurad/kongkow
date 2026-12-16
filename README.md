@@ -8,7 +8,7 @@ Cukup file statis, tanpa build. Harus lewat server (bukan klik dua kali pada `in
 
 ```bash
 npx serve .                  # dev lokal (atau: npm start)
-node test.mjs          # 67 uji offline
+node test.mjs          # 68 uji offline
 node test.mjs --live   # + satu panggilan nyata ke API Wikimedia (Bandung)
 ```
 
@@ -48,7 +48,7 @@ Netlify membangun dengan `npm run build` (uji offline lalu `build.mjs` menyalin 
 
 Tombol **🖼️ Bagikan kartu** menggantikan "Salin tautan". Modul `share.js` menggambar PNG 1080×1350 (rasio 4:5) di `<canvas>` dengan tema yang sama dengan situs: latar kertas berbintik, border tebal, bayangan keras, ubin pastel per jenis tempat, font Fraunces + Instrument Sans, enam tempat dengan persen kecocokan, QR ke kocokan yang sama, dan kredit Affandy Murad. Isi kartu mengikuti bahasa yang dipilih.
 
-Modal menyediakan **Simpan PNG**, **Salin gambar** (clipboard), **Bagikan** (Web Share dengan berkas gambar; di perangkat tanpa dukungan diganti tombol WhatsApp berisi teks dan tautan), serta **Salin tautan** sebagai cadangan. Tautan di QR adalah URL halaman lengkap dengan hash (lokasi, suasana, seed); nilai bawaan dibuang dan koordinat dibulatkan 4 desimal supaya QR kecil. QR dimuat dari `esm.sh/qrcode-generator` (MIT) saat kartu dibuat; bila gagal (offline), kartu tetap jadi tanpa QR. Foto tempat sengaja tidak dimasukkan karena canvas butuh izin CORS dari Commons.
+Domain dan URL QR dicetak di kaki kartu dan ditampilkan juga di modal. Modal menyediakan **Simpan PNG**, **Salin gambar** (clipboard), **Bagikan** (Web Share dengan berkas gambar; di perangkat tanpa dukungan diganti tombol WhatsApp berisi teks dan tautan), serta **Salin tautan** sebagai cadangan. Tautan di QR selalu memakai alamat situs asli (`SITE_URL` di `share.js`, bukan origin halaman, jadi kartu yang dibuat dari localhost pun menuju situs sungguhan) dengan hash (lokasi, suasana, seed); nilai bawaan dibuang dan koordinat dibulatkan 4 desimal supaya QR kecil. QR dimuat dari `esm.sh/qrcode-generator` (MIT) saat kartu dibuat; bila gagal (offline), kartu tetap jadi tanpa QR. Foto tempat sengaja tidak dimasukkan karena canvas butuh izin CORS dari Commons.
 
 ## Bahasa (ID/EN)
 

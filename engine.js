@@ -846,7 +846,7 @@ export function encodeState(s) {
   if (s.radiusId !== "near") p.set("r", s.radiusId);
   if (s.openNow) p.set("o", "1");
   p.set("s", String(s.seed));
-  return p.toString();
+  return p.toString().replace(/%2C/gi, ","); // koma boleh di fragmen; URL lebih pendek dan terbaca
 }
 
 export function decodeState(hash) {

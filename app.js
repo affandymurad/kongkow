@@ -1,7 +1,7 @@
 import * as E from "./engine.js";
 import { makeT, moodText, LANGS } from "./i18n.js";
 import { reverseGeocode, searchPlaces, describeError } from "./nominatim.js";
-import { renderShareCard, shareText, shareFileName } from "./share.js";
+import { renderShareCard, shareText, shareFileName, shareUrl } from "./share.js";
 
 /* Parameter URL untuk uji:
  *   ?demo=1            data contoh (bukan data nyata) — dipakai saat server peta publik sedang penuh
@@ -555,7 +555,7 @@ async function openShare() {
   state.share = { status: "busy" };
   renderModal();
   try {
-    const url = location.href; // hash sudah memuat lokasi, suasana, dan seed
+    const url = shareUrl(location.hash); // alamat situs asli + hash (lokasi, suasana, seed)
     const moods = E.MOODS.filter((m) => state.moods.includes(m.id)).map((m) => ({ emoji: m.emoji, label: moodText(m, lang).label }));
     const { blob, hasQr } = await renderShareCard({ picked: state.picked, locName: state.loc.name, moods, t, seed: state.seed, url });
     if (seq !== shareSeq) return; // ditutup atau diganti selagi menggambar
@@ -614,6 +614,7 @@ function renderModal() {
               <button class="btn" type="button" data-act="share-link" ${ready ? "" : "disabled"}>${esc(t("share.link"))}</button>
             </div>
             <p class="hint">${esc(ready && !sh.hasQr ? t("share.noqr") : t("share.hint"))}</p>
+            ${ready ? `<p class="qr-url"><b>${esc(t("share.url"))}</b><a href="${esc(sh.url)}" target="_blank" rel="noopener">${esc(sh.url)}</a></p>` : ""}
           </div>
         </div>
       </div>

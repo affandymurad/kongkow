@@ -6,6 +6,39 @@ import { formatDistance, travelEstimate } from "./engine.js";
 
 export const CARD = { w: 1080, h: 1350 };
 
+/** Alamat situs yang dituju QR. Tetap, bukan location.origin, supaya kartu yang dibuat dari localhost/preview pun menuju situs asli. */
+export const SITE_URL = "https://kongkow.netlify.app/";
+
+/** URL lengkap QR: alamat situs + hash (lokasi, suasana, seed). Murni, bisa diuji. */
+export function shareUrl(hash) {
+  const h = String(hash || "").replace(/^#/, "");
+  return h ? `${SITE_URL}#${h}` : SITE_URL;
+}
+
+/** Tampilan tanpa skema ("kongkow.netlify.app/#lat=…") dan hostnya. */
+export function displayUrl(url) {
+  const bare = String(url).replace(/^https?:\/\//, "");
+  let host = bare.split(/[/#?]/)[0];
+  return { bare, host };
+}
+
+/** Bagi teks tanpa spasi (URL) menjadi maks `maxLines` baris sesuai lebar; sisanya dipotong dengan "…". */
+function wrapChars(ctx, text, maxW, maxLines) {
+  const lines = [];
+  let line = "";
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > maxW && line) {
+      lines.push(line);
+      line = ch;
+      if (lines.length === maxLines) break;
+    } else line += ch;
+  }
+  if (lines.length < maxLines && line) lines.push(line);
+  const used = lines.join("").length;
+  if (used < text.length) lines[lines.length - 1] = ellipsize(ctx, lines[lines.length - 1] + "…" + "", maxW);
+  return lines.slice(0, maxLines);
+}
+
 const INK = "#231e17", PAPER = "#f6f1e7", CARD_BG = "#fffdf8", MUTED = "#6e665a", LINE = "#ddd4c4", ACCENT = "#b4451f", BUTTER = "#ffe08a";
 export const TONE_FILL = { food: "#ffc3a6", cafe: "#ffe08a", sweet: "#f9c6da", night: "#dccbf7", play: "#b8dcf6", culture: "#f2d9a6", calm: "#bfe6cc", nature: "#c9e9a8", view: "#a9e0e0", shop: "#f7bfe9" };
 
@@ -226,15 +259,30 @@ export async function renderShareCard({ picked, locName, moods, t, seed, url }) 
     ctx.textAlign = "left";
   }
 
-  const fx = boxX + boxS + 30;
-  ctx.fillStyle = INK; ctx.font = `700 29px ${SANS}`;
-  ctx.fillText(ellipsize(ctx, qr ? t("card.scan") : t("card.noqr"), W - fx - PAD), fx, 1204);
-  ctx.fillStyle = MUTED; ctx.font = `500 25px ${SANS}, ${EMOJI}`;
-  ctx.fillText(t("meta.roll", { s: seed }), fx, 1244);
-  ctx.fillStyle = INK; ctx.font = `700 28px ${DISPLAY}`;
-  ctx.fillText(ellipsize(ctx, t("card.by"), W - fx - PAD), fx, 1296);
-  ctx.fillStyle = ACCENT; ctx.font = `600 25px ${SANS}`;
-  ctx.fillText("affandymurad.github.io", fx, 1331);
+  const fx = boxX + boxS + 30, fw = W - fx - PAD;
+  const { bare, host } = displayUrl(url);
+
+  ctx.fillStyle = INK; ctx.font = `700 28px ${SANS}`;
+  ctx.fillText(ellipsize(ctx, qr ? t("card.scan") : t("card.noqr"), fw), fx, 1196);
+
+  // domain situs (besar) dan nomor kocokan di kanan
+  ctx.fillStyle = ACCENT; ctx.font = `700 38px ${DISPLAY}`;
+  ctx.fillText(ellipsize(ctx, host, fw - 200), fx, 1240);
+  ctx.fillStyle = MUTED; ctx.font = `500 23px ${SANS}, ${EMOJI}`; ctx.textAlign = "right";
+  ctx.fillText(t("meta.roll", { s: seed }), W - PAD, 1240);
+  ctx.textAlign = "left";
+
+  // URL persis seperti yang dikodekan QR
+  ctx.fillStyle = INK; ctx.font = `500 21px ${SANS}`;
+  wrapChars(ctx, bare, fw, 2).forEach((ln, i) => ctx.fillText(ln, fx, 1272 + i * 26));
+
+  // pembuat
+  ctx.font = `700 23px ${SANS}`; ctx.fillStyle = INK;
+  const by = `${t("card.by")}  ·  `;
+  ctx.fillText(by, fx, 1328);
+  const byW = ctx.measureText(by).width;
+  ctx.fillStyle = ACCENT; ctx.font = `600 23px ${SANS}`;
+  ctx.fillText("affandymurad.github.io", fx + byW, 1328);
 
   // garis tepi kartu
   ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeRect(3, 3, W - 6, H - 6);

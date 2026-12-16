@@ -382,3 +382,7 @@ body.modal-open { overflow: hidden; }
   .preview img { max-height: calc(100dvh - 150px); }
 }
 @media (max-width: 759px) { .modal-actions { grid-template-columns: 1fr 1fr; } }
+
+.qr-url { margin: 0; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.qr-url b { display: block; color: var(--ink); margin-bottom: 2px; }
+.qr-url a { color: var(--accent-dark); }

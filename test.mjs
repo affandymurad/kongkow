@@ -515,10 +515,18 @@ await t("shareText dan nama file", () => {
   assert.equal(S.shareFileName("Pasar Baru & Sekitar", 1234), "kongkow-pasar-baru-sekitar-1234.png");
   assert.equal(S.shareFileName("京都", 1), "kongkow-lokasi-1.png");
 });
+await t("shareUrl: domain situs tetap, bukan origin halaman", () => {
+  assert.equal(S.SITE_URL, "https://kongkow.netlify.app/");
+  assert.equal(S.shareUrl("#lat=1&lon=2&m=ngopi,alam&s=7"), "https://kongkow.netlify.app/#lat=1&lon=2&m=ngopi,alam&s=7");
+  assert.equal(S.shareUrl("lat=1"), "https://kongkow.netlify.app/#lat=1");
+  assert.equal(S.shareUrl(""), "https://kongkow.netlify.app/");
+  const d = S.displayUrl(S.shareUrl("#a=1"));
+  assert.deepEqual(d, { bare: "kongkow.netlify.app/#a=1", host: "kongkow.netlify.app" });
+});
 await t("encodeState ringkas: nilai bawaan dibuang, tetap bisa dipulihkan", () => {
   const base = { lat: -6.1950049, lon: 106.8300049, name: "Menteng", moods: ["ngopi", "alam"], prefs: [], budget: "standar", radiusId: "near", openNow: false, seed: 4321 };
   const h = E.encodeState(base);
-  assert.equal(h, "lat=-6.1950&lon=106.8300&n=Menteng&m=ngopi%2Calam&s=4321");
+  assert.equal(h, "lat=-6.1950&lon=106.8300&n=Menteng&m=ngopi,alam&s=4321");
   assert.deepEqual(E.decodeState("#" + h), { ...base, lat: -6.195, lon: 106.83 });
   assert.match(E.encodeState({ ...base, budget: "hemat", radiusId: "far" }), /b=hemat&r=far/);
 });
