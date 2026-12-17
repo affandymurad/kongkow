@@ -185,15 +185,19 @@ a { color: inherit; }
   width: 100%; min-height: 58px; padding: 10px 18px; border: var(--bw) solid var(--ink); border-radius: 16px; background: var(--accent); color: #fff;
   font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; box-shadow: 4px 4px 0 var(--ink); transition: transform .1s, box-shadow .1s;
 }
-.cta:hover:not([disabled]) { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 var(--ink); }
+.cta { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* hover hanya di perangkat yang punya kursor: di iOS, :hover yang menggeser elemen membuat tap pertama terbaca sebagai hover */
+@media (hover: hover) {
+  .cta:hover:not([disabled]) { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 var(--ink); }
+}
 .cta:active:not([disabled]) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 .cta[disabled] { background: #d8cfbd; color: var(--muted); box-shadow: 2px 2px 0 var(--muted); border-color: var(--muted); cursor: not-allowed; }
 .cta .dice { display: inline-block; }
-.cta:hover:not([disabled]) .dice { animation: roll .6s ease-in-out; }
+@media (hover: hover) { .cta:hover:not([disabled]) .dice { animation: roll .6s ease-in-out; } }
 .cta-hint { margin: 6px 2px 0; font-size: .8rem; color: var(--muted); text-align: center; }
 @keyframes roll { 0% { transform: rotate(0); } 60% { transform: rotate(380deg) scale(1.25); } 100% { transform: rotate(360deg); } }
 @media (max-width: 1023px) {
-  .cta-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px clamp(14px, 3vw, 32px) max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--paper) 30%); }
+  .cta-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px clamp(14px, 3vw, 32px) max(22px, calc(env(safe-area-inset-bottom) + 10px)); background: linear-gradient(transparent, var(--paper) 30%); }
 }
 
 /* ── Hasil: kosong, loading, error ── */
