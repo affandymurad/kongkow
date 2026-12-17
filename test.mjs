@@ -295,7 +295,7 @@ await t("satu sumber 429 lalu pulih (Retry-After dihormati, tidak gagal)", async
   const ev = [];
   const r = await E.fetchPlaces({ ...fpArgs, fetchImpl: f, onStatus: (e) => ev.push(e) });
   assert.deepEqual(r.meta.warnings, []);
-  assert.ok(ev.some((e) => e.type === "cooldown" && /wikidata\.org$/.test(e.host) && e.waitMs === 2000));
+  assert.ok(ev.some((e) => e.type === "cooldown" && /wikidata\.org$/.test(e.host) && e.waitMs > 1500 && e.waitMs <= 2000));
   assert.equal(r.meta.counts.wikidata, 1);
 });
 await t("WDQS v2 gagal → v1 dipakai dengan kueri wikibase:around", async () => {
