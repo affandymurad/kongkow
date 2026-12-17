@@ -62,6 +62,8 @@ export const STR = {
   id: {
     "doc.title": "Kongkow · tanpa AI",
     "top.sticker": "tanpa AI",
+    "tip.megacity": "Rencanakan perjalanan di peta kota. Terbuka di tab baru.",
+    "tip.wikilokal": "Artikel Wikipedia, foto Commons, dan panduan Wikivoyage di sekitar lokasi. Terbuka di tab baru.",
     "top.edit": "✏️ Ubah pilihan",
     "foot": 'Tempat dari <a href="https://www.wikivoyage.org" target="_blank" rel="noreferrer">Wikivoyage</a> (CC BY-SA) dan <a href="https://www.wikidata.org" target="_blank" rel="noreferrer">Wikidata</a> (CC0); foto dari Wikimedia Commons. Nama lokasi dan alamat dicari lewat Nominatim (© kontributor <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>). Tidak ada AI: tempat dipilih dengan skor kecocokan lalu diundi berbobot. Data ditulis sukarelawan, jadi cek jam buka dan harga sebelum berangkat. Deskripsi tempat tampil dalam bahasa aslinya.',
     "credit": 'Dibuat oleh <a href="https://affandymurad.github.io/" target="_blank" rel="noopener">Affandy Murad</a>.',
@@ -184,6 +186,8 @@ export const STR = {
   en: {
     "doc.title": "Kongkow · no AI",
     "top.sticker": "no AI",
+    "tip.megacity": "Plan a trip on a city map. Opens in a new tab.",
+    "tip.wikilokal": "Wikipedia articles, Commons photos and Wikivoyage guides around a location. Opens in a new tab.",
     "top.edit": "✏️ Edit choices",
     "foot": 'Places from <a href="https://www.wikivoyage.org" target="_blank" rel="noreferrer">Wikivoyage</a> (CC BY-SA) and <a href="https://www.wikidata.org" target="_blank" rel="noreferrer">Wikidata</a> (CC0); photos from Wikimedia Commons. Place names and addresses are looked up with Nominatim (© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors). No AI: places are picked by a match score, then drawn with weighted odds. Data is written by volunteers, so check opening hours and prices before you go. Place descriptions appear in their original language.',
     "credit": 'Created by <a href="https://affandymurad.github.io/" target="_blank" rel="noopener">Affandy Murad</a>.',
