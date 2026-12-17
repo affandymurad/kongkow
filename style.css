@@ -77,8 +77,18 @@ a { color: inherit; }
   body:is([data-phase="loading"], [data-phase="results"], [data-phase="error"]) .builder { display: none; }
   body[data-phase="build"] .results { display: none; }
   body:is([data-phase="results"], [data-phase="error"]) .edit-bar { display: flex; }
-  .edit-bar { position: sticky; top: 58px; z-index: 30; padding: 8px clamp(14px, 3vw, 32px); background: color-mix(in srgb, var(--paper) 92%, transparent); border-bottom: 1.5px dashed var(--line); }
+  .edit-bar { position: sticky; top: 58px; z-index: 30; gap: 6px; padding: 8px clamp(14px, 3vw, 32px); background: color-mix(in srgb, var(--paper) 92%, transparent); border-bottom: 1.5px dashed var(--line); }
+  /* Kocok ulang & Kartu bagikan ikut menempel bersama "Ubah pilihan"; salinan di kepala hasil disembunyikan */
+  .edit-bar { padding-inline: 10px; }
+  .edit-bar .btn { flex: 1 1 auto; min-width: 0; gap: 4px; padding: 4px 6px; font-size: .78rem; white-space: nowrap; touch-action: manipulation; }
+  body[data-phase="results"] .res-actions { display: none; }
 }
+@media (max-width: 359px) {
+  .edit-bar { padding-inline: 8px; gap: 4px; flex-wrap: wrap; }
+  .edit-bar .btn { padding: 4px 6px; font-size: .76rem; }
+}
+.edit-bar .only-results { display: none; }
+body[data-phase="results"] .edit-bar .only-results { display: inline-flex; }
 
 /* ── Hero ── */
 .hero h1 {
