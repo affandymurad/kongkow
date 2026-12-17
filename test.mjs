@@ -235,6 +235,16 @@ await t("buildSparql memuat pusat dan radius", () => {
   const q = E.buildSparql(-6.9, 107.6, 10);
   assert.match(q, /Point\(107\.6 -6\.9\)/); assert.match(q, /radius "10"/); assert.match(q, /LIMIT 300/);
 });
+await t("buildSparql v2: tanpa wikibase:around, kotak lintang/bujur sebelum tipe, jarak km", () => {
+  const q = E.buildSparql(-6.9, 107.6, 10, "id,en", true);
+  assert.doesNotMatch(q, /wikibase:around/); assert.match(q, /geof:distance\(\?c, "Point\(107\.6 -6\.9\)"\^\^geo:wktLiteral\)/);
+  assert.match(q, /FILTER\(\?d < 10\)/); assert.match(q, /LIMIT 300/); assert.match(q, /wdt:P31\/wdt:P279\{0,2\}/);
+  assert.ok(q.indexOf("geof:latitude") < q.indexOf("wdt:P31"));
+});
+await t("wikidataToPlaces menerima POINT huruf besar (format QLever)", () => {
+  const r = E.wikidataToPlaces({ results: { bindings: [{ item: { value: "http://www.wikidata.org/entity/Q9" }, itemLabel: { value: "Tugu" }, coord: { value: "POINT(107.6 -6.9)" }, img: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/a.jpg" } }] } });
+  assert.equal(r.length, 1); assert.equal(r[0].lon, 107.6); assert.equal(r[0].lat, -6.9); assert.match(r[0].tags.image, /^https:/);
+});
 await t("mergePlaces: QID sama digabung, nama sama ±300 m digabung, jauh dibiarkan", () => {
   const a = { id: "wv/1", name: "Museum Geologi", lat: -6.9, lon: 107.6, typeKey: "tourism=museum", tags: { name: "Museum Geologi", wikidata: "Q1" }, approx: true, src: { label: "Wikivoyage" } };
   const b = { id: "wd/Q1", name: "Museum Geologi Bandung", lat: -6.9001, lon: 107.6001, typeKey: "tourism=museum", tags: { name: "x", wikidata: "Q1", image: "img", sitelinks: "9" }, approx: false, src: { label: "Wikidata" } };
@@ -261,7 +271,7 @@ const wikiFetch = (over = {}) => {
     const u = new URL(url); fn.urls.push(url);
     if (u.host === "nominatim.openstreetmap.org") return over.nom ? over.nom(u) : new Response("{}", { status: 200 }); calls.push(u.host + (u.searchParams.get("generator") ? "#geo" : u.searchParams.get("prop") === "revisions" ? "#rev" : ""));
     const h = (k) => over[k] ? over[k](u) : null;
-    if (u.host === "query.wikidata.org") return h("wd") || new Response(JSON.stringify(WD), { status: 200 });
+    if (u.host === "query.wikidata.org" || u.host === "query-next.wikidata.org") { calls.push(u.host); return h("wd") || new Response(JSON.stringify(WD), { status: 200 }); }
     if (u.searchParams.get("generator")) return h("geo") || new Response(JSON.stringify({ query: { pages: { 1: { title: "Bandung", coordinates: [{ lat: -6.92, lon: 107.62 }] } } } }), { status: 200 });
     return h("rev") || new Response(JSON.stringify({ query: { pages: { 1: { title: "Bandung", revisions: [{ slots: { main: { "*": WT } } }] } } } }), { status: 200 });
   };
@@ -272,7 +282,7 @@ await t("tiga sumber digabung; radius disaring", async () => {
   E.clearCooldowns();
   const f = wikiFetch();
   const r = await E.fetchPlaces({ ...fpArgs, fetchImpl: f });
-  assert.ok(f.calls.includes("query.wikidata.org") && f.calls.includes("en.wikivoyage.org#geo") && f.calls.includes("id.wikivoyage.org#rev"));
+  assert.ok(f.calls.includes("query-next.wikidata.org") && !f.calls.includes("query.wikidata.org") && f.calls.includes("en.wikivoyage.org#geo") && f.calls.includes("id.wikivoyage.org#rev"));
   const names = r.places.map((p) => p.name);
   assert.ok(names.includes("Kopi Toko Djawa") && names.includes("Museum Konferensi Asia Afrika"));
   assert.equal(r.meta.source, "network"); assert.deepEqual(r.meta.warnings, []);
@@ -285,8 +295,17 @@ await t("satu sumber 429 lalu pulih (Retry-After dihormati, tidak gagal)", async
   const ev = [];
   const r = await E.fetchPlaces({ ...fpArgs, fetchImpl: f, onStatus: (e) => ev.push(e) });
   assert.deepEqual(r.meta.warnings, []);
-  assert.ok(ev.some((e) => e.type === "cooldown" && e.host === "query.wikidata.org" && e.waitMs === 2000));
+  assert.ok(ev.some((e) => e.type === "cooldown" && /wikidata\.org$/.test(e.host) && e.waitMs === 2000));
   assert.equal(r.meta.counts.wikidata, 1);
+});
+await t("WDQS v2 gagal → v1 dipakai dengan kueri wikibase:around", async () => {
+  E.clearCooldowns();
+  const f = wikiFetch({ wd: (u) => (u.host === "query-next.wikidata.org" ? new Response("down", { status: 503 }) : null) });
+  const r = await E.fetchPlaces({ ...fpArgs, fetchImpl: f });
+  assert.deepEqual(r.meta.warnings, []); assert.equal(r.meta.counts.wikidata, 1);
+  assert.ok(f.calls.indexOf("query-next.wikidata.org") < f.calls.indexOf("query.wikidata.org"));
+  const v1 = f.urls.find((u) => u.startsWith("https://query.wikidata.org/")), v2 = f.urls.find((u) => u.startsWith("https://query-next.wikidata.org/"));
+  assert.match(decodeURIComponent(v1), /wikibase:around/); assert.doesNotMatch(decodeURIComponent(v2), /wikibase:around/);
 });
 await t("Wikidata mati total tapi Wikivoyage hidup → hasil sebagian + peringatan", async () => {
   E.clearCooldowns();

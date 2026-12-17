@@ -430,7 +430,11 @@ export function cachePut(key, places, extra = {}) {
  * Semuanya API Wikimedia yang mengizinkan CORS (origin=*), tanpa kunci API.
  */
 
-export const WDQS_ENDPOINT = "https://query.wikidata.org/sparql";
+/** WDQS v2 (QLever) lebih dulu; v1 (Blazegraph) cadangan, dijadwalkan degradasi Feb 2027 dan berhenti Jun 2027. */
+export const WDQS_V2 = "https://query-next.wikidata.org/sparql";
+export const WDQS_V1 = "https://query.wikidata.org/sparql";
+export const WDQS_ENDPOINTS = [WDQS_V2, WDQS_V1];
+export const WDQS_ENDPOINT = WDQS_V1;
 
 /* Negara (kode ISO) → edisi Wikivoyage, disalin dari megacity. Negara yang tidak terdaftar memakai edisi Inggris. */
 export const COUNTRY_EDITION = (() => {
@@ -446,7 +450,7 @@ export const COUNTRY_EDITION = (() => {
 export const editionFor = (cc) => COUNTRY_EDITION[String(cc || "").toLowerCase()] || "en";
 /** Edisi lokal dibaca lebih dulu; edisi Inggris melengkapi yang belum ada. */
 export const hostsFor = (cc) => { const ed = editionFor(cc); return ed === "en" ? ["en.wikivoyage.org"] : [`${ed}.wikivoyage.org`, "en.wikivoyage.org"]; };
-export const sourceHosts = (cc) => [...hostsFor(cc), "query.wikidata.org"];
+export const sourceHosts = (cc) => [...hostsFor(cc), ...WDQS_ENDPOINTS];
 
 export const MAX_API_RADIUS_M = 10000;
 const MAX_ARTICLES = 12;
@@ -679,13 +683,30 @@ const WD_TYPE_KEY = {
   Q43501: "tourism=zoo", Q194195: "tourism=theme_park",
 };
 
-export function buildSparql(lat, lon, radiusKm, langs = "id,en") {
+/**
+ * v1 (Blazegraph) memakai SERVICE wikibase:around. v2 (QLever) tidak mendukungnya, jadi v2 memakai
+ * kotak lintang/bujur dulu (cepat), jarak geof:distance (km), lalu baru tipe lewat P31/P279{0,2}.
+ * Urutan itu penting: tipe lebih dulu membuat query v2 ~25 dtk, kotak lebih dulu ~1 dtk.
+ */
+export function buildSparql(lat, lon, radiusKm, langs = "id,en", v2 = false) {
+  const center = '"Point(' + lon + " " + lat + ')"^^geo:wktLiteral';
+  const typeValues = " VALUES ?t { " + WD_TYPES.map((t) => "wd:" + t).join(" ") + " }";
+  let body;
+  if (v2) {
+    const dLat = radiusKm / 110.5;
+    const dLon = Math.min(radiusKm / (110.5 * Math.max(Math.cos(lat * Math.PI / 180), 0.05)), 180);
+    body = " { SELECT ?item ?c WHERE { ?item wdt:P625 ?c . BIND(geof:latitude(?c) AS ?la) BIND(geof:longitude(?c) AS ?lo)" +
+      ` FILTER(?la > ${lat - dLat} && ?la < ${lat + dLat} && ?lo > ${lon - dLon} && ?lo < ${lon + dLon}) } }` +
+      " BIND(geof:distance(?c, " + center + ") AS ?d) FILTER(?d < " + radiusKm + ")" +
+      " ?item wdt:P31/wdt:P279{0,2} ?t ." + typeValues;
+  } else {
+    body = " SERVICE wikibase:around { ?item wdt:P625 ?c . bd:serviceParam wikibase:center " + center + " ." +
+      ' bd:serviceParam wikibase:radius "' + radiusKm + '" . bd:serviceParam wikibase:distance ?d . }' + typeValues +
+      " { ?item wdt:P31 ?t } UNION { ?item wdt:P31/wdt:P279 ?t } UNION { ?item wdt:P31/wdt:P279/wdt:P279 ?t }";
+  }
   return "SELECT ?sitelinks ?item ?itemLabel ?itemDescription ?coord ?img ?dist ?type WHERE {" +
     " { SELECT ?item (SAMPLE(?c) AS ?coord) (SAMPLE(?i) AS ?img) (SAMPLE(?t) AS ?type) (MIN(?d) AS ?dist) (MAX(?sl) AS ?sitelinks) WHERE {" +
-    ' SERVICE wikibase:around { ?item wdt:P625 ?c . bd:serviceParam wikibase:center "Point(' + lon + " " + lat + ')"^^geo:wktLiteral .' +
-    ' bd:serviceParam wikibase:radius "' + radiusKm + '" . bd:serviceParam wikibase:distance ?d . }' +
-    " VALUES ?t { " + WD_TYPES.map((t) => "wd:" + t).join(" ") + " }" +
-    " { ?item wdt:P31 ?t } UNION { ?item wdt:P31/wdt:P279 ?t } UNION { ?item wdt:P31/wdt:P279/wdt:P279 ?t }" +
+    body +
     " OPTIONAL { ?item wdt:P18 ?i } OPTIONAL { ?item wikibase:sitelinks ?sl } } GROUP BY ?item ORDER BY ?dist LIMIT " + WD_MAX_ITEMS + " }" +
     ' SERVICE wikibase:label { bd:serviceParam wikibase:language "' + langs + '". } } ORDER BY ?dist';
 }
@@ -696,7 +717,7 @@ export function wikidataToPlaces(data) {
   for (const b of data?.results?.bindings || []) {
     const qid = b.item.value.split("/").pop();
     const name = b.itemLabel?.value;
-    const m = /^Point\(([-\d.eE]+) ([-\d.eE]+)\)$/.exec(b.coord?.value || "");
+    const m = /^Point\(([-\d.eE]+) ([-\d.eE]+)\)$/i.exec(b.coord?.value || "");
     if (!name || name === qid || !m) continue;
     const typeKey = WD_TYPE_KEY[b.type?.value.split("/").pop()] || "tourism=attraction";
     const tags = { name, wikidata: qid };
@@ -766,8 +787,12 @@ async function fetchWikivoyage(host, lat, lon, opts) {
 }
 
 async function fetchWikidata(lat, lon, opts, langs = "id,en") {
-  const url = `${WDQS_ENDPOINT}?format=json&query=${encodeURIComponent(buildSparql(lat, lon, MAX_API_RADIUS_M / 1000, langs))}`;
-  const json = await resilientFetch({ ...opts, endpoints: [WDQS_ENDPOINT], maxAttempts: 4, build: () => ({ url, init: NODE_INIT }), parse: jsonParse });
+  // Kueri berbeda per backend (v2 tanpa wikibase:around), jadi URL dibangun dari endpoint yang dipilih.
+  const build = (ep) => ({
+    url: `${ep}?format=json&query=${encodeURIComponent(buildSparql(lat, lon, MAX_API_RADIUS_M / 1000, langs, ep === WDQS_V2))}`,
+    init: NODE_INIT,
+  });
+  const json = await resilientFetch({ ...opts, endpoints: WDQS_ENDPOINTS, maxAttempts: 4, build, parse: jsonParse });
   return { places: wikidataToPlaces(json) };
 }
 
